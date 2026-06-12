@@ -1,0 +1,63 @@
+services:
+  nova_db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nova
+      POSTGRES_USER: nova
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - nova_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nova"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - nova_internal
+
+  nova_redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - nova_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - nova_internal
+
+  nova_backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      REDIS_URL: redis://nova_redis:6379
+    depends_on:
+      nova_db:
+        condition: service_healthy
+      nova_redis:
+        condition: service_healthy
+    networks:
+      - nova_internal
+      - ai-tryon_default
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  nova_db_data:
+  nova_redis_data:
+
+networks:
+  nova_internal:
+  ai-tryon_default:
+    external: true
