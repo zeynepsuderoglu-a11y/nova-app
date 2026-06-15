@@ -42,7 +42,7 @@ export const WRITING_TYPES = [
     description: 'Hayalindeki hikayeyi kurgu dünyasına dönüştür',
     novaPersona: 'Heyecanlı, yaratıcı bir co-yazar',
     color: '#C084FC',
-    firstQuestion: 'Romanının ana karakteri kim — ve onu ne sürüklüyor?',
+    firstQuestion: 'Romanına Nereden Başlayalım?',
   },
   {
     id: 'story',
